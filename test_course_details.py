@@ -64,6 +64,7 @@ def test_method_not_allowed_returns_json_405(client):
     assert response.status_code == 405
     assert response.is_json
     assert response.get_json() == {"error": "Method POST not allowed"}
+    assert "GET" in response.headers["Allow"]
 
 
 def test_server_bug_returns_json_500_without_details(client, monkeypatch):
