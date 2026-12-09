@@ -62,3 +62,20 @@ def test_get_departments_sorted(service):
 
 def test_get_departments_empty_db():
     assert CourseService(db={}).get_departments() == []
+
+
+# ---------- STU-701: find one course by id ----------
+def test_get_course_found_adds_dept(service):
+    course = service.get_course("901")
+    assert course["id"] == "901"
+    assert course["name"] == "Calculus"
+    assert course["dept"] == "math"
+
+
+def test_get_course_missing_returns_none(service):
+    assert service.get_course("999") is None
+
+
+def test_get_course_does_not_change_db(service):
+    service.get_course("101")
+    assert "dept" not in service.db["cs"][0]
