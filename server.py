@@ -10,10 +10,11 @@
 # ⚠️ בכוונה: הכול בקובץ אחד, האובייקטים גלובליים, והקונטרולרים עושים "קצת יותר מדי"
 #    (ולידציה, חיפוש סטודנט, תמחור, המרה ל-JSON). זה ה-Fat Controller. מעבדה 8 תפרק אותו לשכבות.
 from flask import Flask, jsonify, request
+from werkzeug.exceptions import HTTPException
 
 from cart_service import AddResult, CartService
 from data import COURSES_DB
-from pricing_policy import choose_pricing_strategy
+from pricing_policy import choose_pricing_strategy, final_price_for
 from services import CourseService
 from student import Student
 
@@ -127,6 +128,52 @@ def add_to_cart(student_id):
                         "error": f"Course '{course_id}' is already in the cart"}), 409
     return jsonify({"result": result.value,
                     "error": f"Course '{course_id}' not found"}), 404
+
+
+# ---------- STU-701: one course ----------
+@app.get("/api/v1/courses/<course_id>")
+def get_course(course_id):
+    """GET /api/v1/courses/202?student=3   (student is optional: personal price)"""
+    course = course_service.get_course(course_id)
+    if course is None:
+        return jsonify({"error": f"Course '{course_id}' not found"}), 404
+
+    student_id = request.args.get("student")
+    student = students.get(student_id)
+    if student_id and student is None:
+        return jsonify({"error": f"Student '{student_id}' not found"}), 404
+
+    return jsonify({
+        "id": course["id"],
+        "name": course["name"],
+        "dept": course["dept"],
+        "prereqs_text": course_service.get_formatted_prereqs(course),
+        "price": float(course["price"]),
+        "final_price": float(final_price_for(student, course["dept"], course["price"])),
+    }), 200
+
+
+# ---------- STU-701: errors are always JSON ----------
+@app.errorhandler(HTTPException)
+def handle_http_error(error):
+    """404, 405 and any other HTTP error from Flask, as JSON instead of HTML."""
+    if error.code == 404:
+        message = f"Not found: {request.path}"
+    elif error.code == 405:
+        message = f"Method {request.method} not allowed"
+    else:
+        message = error.name
+    headers = {}
+    if error.code == 405 and error.valid_methods:
+        headers["Allow"] = ", ".join(error.valid_methods)
+    return jsonify({"error": message}), error.code, headers
+
+
+@app.errorhandler(Exception)
+def handle_unexpected_error(error):
+    """A bug in the server. Log the details here, but never send them to the client."""
+    app.logger.exception("Unhandled error")
+    return jsonify({"error": "Internal server error"}), 500
 
 
 if __name__ == "__main__":

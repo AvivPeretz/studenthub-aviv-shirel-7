@@ -17,3 +17,10 @@ def choose_pricing_strategy(student: Student, course_dept: str) -> IPricingStrat
     if student.department == "math" and course_dept == "math":
         return FixedDiscountStrategy(20)
     return DefaultStrategy()
+
+
+def final_price_for(student: Student | None, course_dept: str, base_price):
+    """Price this student pays for a course. No student means the base price."""
+    if student is None:
+        return base_price
+    return choose_pricing_strategy(student, course_dept).calculate_price(base_price)
