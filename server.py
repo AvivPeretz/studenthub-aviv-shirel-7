@@ -12,6 +12,7 @@
 from flask import Flask, jsonify, request
 
 from cart_service import AddResult, CartService
+from course_query import apply_course_query, parse_course_query
 from data import COURSES_DB
 from pricing_policy import choose_pricing_strategy
 from services import CourseService
@@ -53,6 +54,11 @@ def list_courses():
     if not dept:
         return jsonify({"error": "Missing 'dept' query parameter"}), 400
 
+    # STU-702: sort, order and price_max. All problems are returned together.
+    query, errors = parse_course_query(request.args)
+    if errors:
+        return jsonify({"error": "Invalid query parameters", "details": errors}), 400
+
     student_id = request.args.get("student")
     student = students.get(student_id)
     if student_id and student is None:
@@ -79,7 +85,7 @@ def list_courses():
             "price": float(course["price"]),
             "final_price": float(final_price),
         })
-    return jsonify(result), 200
+    return jsonify(apply_course_query(result, query)), 200
 
 
 # ---------- משאב: העגלה של סטודנט ----------
