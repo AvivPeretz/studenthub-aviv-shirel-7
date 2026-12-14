@@ -54,10 +54,23 @@ def test_bad_order_without_sort_gives_both_problems():
     assert errors == ["order must be 'asc' or 'desc', got 'up'", "order needs sort"]
 
 
-@pytest.mark.parametrize("value", ["nan", "inf", "-inf", "Infinity", "", "12abc"])
+@pytest.mark.parametrize("value", ["nan", "inf", "-inf", "Infinity", "12abc"])
 def test_price_max_not_a_number(value):
     _, errors = parse_course_query({"price_max": value})
     assert errors == [f"price_max must be a number, got '{value}'"]
+
+
+def test_empty_values_count_as_not_sent():
+    # Same as dept: an empty value means the param was not sent (Aviv's review)
+    query, errors = parse_course_query({"sort": "", "order": "", "price_max": ""})
+    assert errors == []
+    assert query == CourseQuery()
+
+
+def test_empty_order_with_sort_uses_asc():
+    query, errors = parse_course_query({"sort": "price", "order": ""})
+    assert errors == []
+    assert query == CourseQuery(sort="price", descending=False)
 
 
 def test_price_max_negative():

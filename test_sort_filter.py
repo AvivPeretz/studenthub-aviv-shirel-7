@@ -139,6 +139,13 @@ def test_no_new_params_gives_the_same_list_as_before(client):
     assert [c["final_price"] for c in response.get_json()] == [90.0, 135.0, 180.0]
 
 
+def test_empty_values_count_as_not_sent(client):
+    # Like dept=, an empty sort / order / price_max means "not sent", so no 400
+    response = client.get("/api/v1/courses?dept=cs&student=1&sort=&order=&price_max=")
+    assert response.status_code == 200
+    assert ids(response) == ["101", "202", "303"]
+
+
 def test_unknown_params_are_ignored(client):
     response = client.get(URL, query_string={"dept": "cs", "color": "blue"})
     assert response.status_code == 200
