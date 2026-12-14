@@ -103,6 +103,7 @@ Each item has the same fields as today.
 7. Unknown query parameters are ignored, like today.
 8. Sorting is stable: courses with the same price keep their original order.
 9. Order of checks: missing `dept` gives 400 first (existing message). Then `sort`, `order` and `price_max` are validated together and all problems are returned in one 400. Then student 404, then department 404.
+10. **An empty value counts as not sent.** `sort=`, `order=` and `price_max=` are treated as if they were not in the URL, the same as an empty `dept` is treated as missing. Reason: a client with an empty dropdown should not get a 400.
 
 | Status | When | Body |
 |---|---|---|
