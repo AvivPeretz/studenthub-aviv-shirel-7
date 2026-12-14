@@ -21,14 +21,15 @@ class CourseQuery:
 
 def parse_course_query(args: Mapping[str, str]) -> tuple[CourseQuery, list[str]]:
     """Read sort, order and price_max. Return the query and a list of all problems found.
-    If the list is not empty, the query should not be used."""
+    If the list is not empty, the query should not be used.
+    An empty value (for example sort=) counts as not sent, the same as an empty dept."""
     errors = []
 
-    sort = args.get("sort")
+    sort = _get(args, "sort")
     if sort is not None and sort not in SORT_FIELDS:
         errors.append(f"sort must be 'name' or 'price', got '{sort}'")
 
-    order = args.get("order")
+    order = _get(args, "order")
     if order is not None:
         if order not in ORDERS:
             errors.append(f"order must be 'asc' or 'desc', got '{order}'")
@@ -36,7 +37,7 @@ def parse_course_query(args: Mapping[str, str]) -> tuple[CourseQuery, list[str]]
             errors.append("order needs sort")
 
     price_max = None
-    raw_price_max = args.get("price_max")
+    raw_price_max = _get(args, "price_max")
     if raw_price_max is not None:
         price_max = _parse_number(raw_price_max)
         if price_max is None:
@@ -59,6 +60,12 @@ def apply_course_query(courses: list[dict], query: CourseQuery) -> list[dict]:
     elif query.sort == "price":
         result.sort(key=lambda c: c["final_price"], reverse=query.descending)
     return result
+
+
+def _get(args: Mapping[str, str], name: str) -> Optional[str]:
+    """The value of a param, or None if it was not sent or is empty."""
+    value = args.get(name)
+    return value if value else None
 
 
 def _parse_number(text: str) -> Optional[float]:
