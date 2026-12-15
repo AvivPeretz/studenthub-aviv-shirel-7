@@ -5,6 +5,8 @@
 # וה-Presenter, ה-View והבדיקות שלהם לא משתנים.
 #
 # http = מי ששולח את הבקשות. ברירת המחדל: הספרייה requests. בבדיקות מזריקים מתאם ל-Flask test_client.
+from urllib.parse import quote
+
 import requests
 
 from cart_service import AddResult, CartItem
@@ -36,7 +38,8 @@ class RemoteCourseService:
         """GET /api/v1/courses/<id>. Unknown course gives None, like the local model.
         Unknown student or any other error raises ApiError."""
         params = {"student": student_id} if student_id else None
-        response = self._http.get(f"{self._base}/api/v1/courses/{course_id}", params=params, timeout=TIMEOUT)
+        safe_id = quote(course_id, safe="")     # "101?x" must stay one id, not id + query
+        response = self._http.get(f"{self._base}/api/v1/courses/{safe_id}", params=params, timeout=TIMEOUT)
         if response.status_code == 404:
             message = response.json().get("error", "")
             if message.startswith("Course "):

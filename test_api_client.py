@@ -116,3 +116,8 @@ def test_remote_get_course_server_error_raises(http, monkeypatch):
     monkeypatch.setattr(server.course_service, "get_course", broken)
     with pytest.raises(ApiError, match="500"):
         RemoteCourseService("", http=http).get_course("202")
+
+
+def test_remote_get_course_encodes_special_characters(http):
+    # Without encoding, "101?x" reaches the server as id "101" and returns the wrong course
+    assert RemoteCourseService("", http=http).get_course("101?x") is None
