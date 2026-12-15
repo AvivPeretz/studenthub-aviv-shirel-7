@@ -7,7 +7,7 @@ from unittest.mock import Mock
 import pytest
 
 import server
-from api_client import RemoteCartService, RemoteCourseService, fetch_students
+from api_client import ApiError, RemoteCartService, RemoteCourseService, fetch_students
 from cart_service import AddResult, CartItem, CartService
 from course_presenter import CoursePresenter
 from interfaces import ICourseView
@@ -85,3 +85,39 @@ def test_presenter_shows_the_same_screen_local_or_remote(http, students):
     local = screen_calls(server.course_service, CartService(server.course_service))
     remote = screen_calls(RemoteCourseService("", http=http), RemoteCartService("", http=http))
     assert remote == local
+
+
+# ---------- Bonus: RemoteCourseService.get_course (one course, through HTTP) ----------
+def test_remote_get_course_without_student(http):
+    course = RemoteCourseService("", http=http).get_course("202")
+    assert course["name"] == "Data Structures"
+    assert course["dept"] == "cs"
+    assert course["final_price"] == course["price"] == 150.0
+
+
+def test_remote_get_course_with_student_has_personal_price(http):
+    course = RemoteCourseService("", http=http).get_course("202", student_id="3")
+    assert course["final_price"] == 112.5
+
+
+def test_remote_get_course_unknown_course_returns_none(http):
+    assert RemoteCourseService("", http=http).get_course("999") is None
+
+
+def test_remote_get_course_unknown_student_raises(http):
+    with pytest.raises(ApiError, match="Student '42' not found"):
+        RemoteCourseService("", http=http).get_course("202", student_id="42")
+
+
+def test_remote_get_course_server_error_raises(http, monkeypatch):
+    def broken(course_id):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(server.course_service, "get_course", broken)
+    with pytest.raises(ApiError, match="500"):
+        RemoteCourseService("", http=http).get_course("202")
+
+
+def test_remote_get_course_encodes_special_characters(http):
+    # Without encoding, "101?x" reaches the server as id "101" and returns the wrong course
+    assert RemoteCourseService("", http=http).get_course("101?x") is None
